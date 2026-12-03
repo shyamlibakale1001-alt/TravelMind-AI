@@ -7,10 +7,49 @@
   <meta name="description"
     content="Plan personalized trips in seconds based on your budget, travel style, interests, and duration with TravelMind AI.">
   <title>TravelMind AI - Craft Your Perfect Journey</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
+
+  <!-- --- INTRO SCREEN OVERLAY --- -->
+  <div id="intro" class="intro-overlay" role="dialog" aria-label="TravelMind AI Intro">
+    <button type="button" id="intro-skip-btn" class="intro-skip-btn" data-i18n="intro.skip">Skip</button>
+
+    <svg class="intro-scene" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <mask id="intro-trail-mask">
+          <path id="intro-trail-mask-path" d="M 60 540 C 260 440, 420 260, 940 80" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+        </mask>
+      </defs>
+
+      <!-- Subtle drifting clouds -->
+      <g class="intro-cloud intro-cloud-1">
+        <path d="M160 175h120a24 24 0 0 0 0-48 34 34 0 0 0-66-10 28 28 0 0 0-54 12 23 23 0 0 0 0 46z" fill="currentColor"/>
+      </g>
+      <g class="intro-cloud intro-cloud-2">
+        <path d="M680 430h140a26 26 0 0 0 0-52 38 38 0 0 0-74-12 30 30 0 0 0-66 14 25 25 0 0 0 0 50z" fill="currentColor"/>
+      </g>
+      <g class="intro-cloud intro-cloud-3">
+        <path d="M440 120h100a20 20 0 0 0 0-40 28 28 0 0 0-54-8 22 22 0 0 0-46 10 19 19 0 0 0 0 38z" fill="currentColor"/>
+      </g>
+
+      <!-- Curved flight path (invisible reference) & dashed trail -->
+      <path id="intro-flight-path" d="M 60 540 C 260 440, 420 260, 940 80" fill="none" stroke="none"/>
+      <path class="intro-trail" d="M 60 540 C 260 440, 420 260, 940 80" fill="none" stroke-dasharray="8 8" mask="url(#intro-trail-mask)"/>
+
+      <!-- Elegant SVG plane pointing right (+X) so rotate(angleDeg) aligns naturally -->
+      <g id="intro-plane" class="intro-plane" transform="translate(60, 540)">
+        <path d="M18 0 L-8 -11 L-3 -2 L-15 -3 L-19 -8 L-22 -8 L-19 0 L-22 8 L-19 8 L-15 3 L-3 2 L-8 11 Z" fill="currentColor"/>
+      </g>
+    </svg>
+
+    <div id="intro-brand" class="intro-brand">
+      <div class="intro-wordmark">TravelMind AI</div>
+      <p class="intro-tagline" data-i18n="intro.tagline">Craft your perfect journey</p>
+    </div>
+  </div>
 
   <!-- Background Radial Glow Elements -->
   <div class="hero-bg-glow" aria-hidden="true"></div>
@@ -18,43 +57,206 @@
   <!-- --- NAVIGATION BAR --- -->
   <nav class="navbar" id="navbar">
     <div class="container">
-      <a href="#" class="logo" id="nav-logo">
-        <i data-lucide="plane"></i> TravelMind AI
+      <a href="#/" class="logo" id="nav-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+        </svg>
+        <span>TravelMind AI</span>
       </a>
       <ul class="nav-links" id="nav-links">
-        <li><a href="#home" class="nav-link active" id="link-home">Home</a></li>
-        <li><a href="#planner" class="nav-link" id="link-planner">Planner</a></li>
-        <li><a href="#features" class="nav-link" id="link-features">Features</a></li>
+        <li><a href="#/" class="nav-link active" id="link-home" data-route="/" data-i18n="nav.home">Home</a></li>
+        <li><a href="#/planner" class="nav-link" id="link-planner" data-route="/planner" data-i18n="nav.planner">Planner</a></li>
+        <li><a href="#/saved" class="nav-link" id="link-saved" data-route="/saved" data-i18n="nav.saved">Saved Trips</a></li>
+        <li><a href="#/discover" class="nav-link" id="link-discover" data-route="/discover" data-i18n="nav.discover">Discover</a></li>
       </ul>
       <div class="nav-actions">
-        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle Dark Mode">
-          <i data-lucide="moon" class="moon-icon"></i>
-          <i data-lucide="sun" class="sun-icon"></i>
+        <select id="language-select" class="language-select" aria-label="Select Language">
+          <option value="en">EN · English</option>
+          <option value="hi">HI · हिन्दी</option>
+          <option value="mr">MR · मराठी</option>
+          <option value="es">ES · Español</option>
+          <option value="fr">FR · Français</option>
+          <option value="de">DE · Deutsch</option>
+        </select>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle Dark Mode">
+          <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
         </button>
-        <button class="menu-toggle" id="menu-toggle" aria-label="Open Mobile Menu" aria-expanded="false">
-          <span></span>
-          <span></span>
-          <span></span>
+        <span id="network-status-badge" class="network-badge online" aria-live="polite" title="Connection status">
+          <span class="network-dot" aria-hidden="true"></span>
+          <span id="network-status-text" data-i18n="status.online">Online</span>
+        </span>
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="nav-links">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>
+          </svg>
         </button>
       </div>
     </div>
   </nav>
 
-  <!-- --- HERO SECTION --- -->
-  <header class="hero container" id="home">
-    <h1>Plan your perfect<br>journey with <span class="gradient-text">us.</span></h1>
-    <p>Plan personalized trips in seconds based on your budget, travel style, interests, and duration.</p>
-    <div class="hero-actions">
-      <a href="#planner" class="premium-btn" id="hero-cta-btn">
-        Start Planning <i data-lucide="arrow-right"></i>
-      </a>
-      <a href="#features" class="premium-btn-secondary" id="hero-sec-btn">
-        Explore Features
-      </a>
-    </div>
-  </header>
+  <!-- --- HOME VIEW (#/) --- -->
+  <div class="route-view active" data-route="/">
+    <!-- 1. Hero -->
+    <header class="hero-home container" id="home">
+      <div class="hero-left">
+        <span class="badge badge-primary" data-i18n="home.badge">AI travel planner</span>
+        <h1><span data-i18n="hero.line1">Plan your perfect</span><br><span data-i18n="hero.line2">journey with</span> <span class="gradient-text" data-i18n="hero.accent">us.</span></h1>
+        <p class="hero-subtext" data-i18n="hero.subtitle">Plan personalized trips in seconds based on your budget, travel style, interests, and duration.</p>
 
-  <!-- --- MAIN PLANNER SECTION --- -->
+        <form id="home-quickstart-form" class="glass-panel home-quickstart-card">
+          <div class="quickstart-grid">
+            <div class="form-group quickstart-dest">
+              <label for="home-dest-input" data-i18n="form.destination">Destination</label>
+              <input type="text" id="home-dest-input" class="form-input" placeholder="Tokyo, Japan or Paris, France..." data-i18n-placeholder="form.destinationPlaceholder" required>
+            </div>
+            <div class="form-group">
+              <label for="home-start-input" data-i18n="form.startDate">Start Date</label>
+              <input type="date" id="home-start-input" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label for="home-end-input" data-i18n="form.endDate">End Date</label>
+              <input type="date" id="home-end-input" class="form-input" required>
+            </div>
+          </div>
+          <button type="submit" class="premium-btn quickstart-submit" data-i18n="home.planBtn">Plan my trip</button>
+        </form>
+
+        <div class="hero-actions hero-mobile-cta">
+          <a href="#/planner" class="premium-btn" id="hero-cta-btn">
+            <span data-i18n="hero.ctaStart">Start Planning</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-collage" aria-hidden="true">
+        <div class="collage-tile collage-tile-1" data-wiki-query="Santorini Greece landscape" data-img-width="480" data-img-height="360">
+          <div class="photo-fallback"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+        </div>
+        <div class="collage-tile collage-tile-2" data-wiki-query="Kyoto Japan temple" data-img-width="360" data-img-height="420">
+          <div class="photo-fallback"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+        </div>
+        <div class="collage-tile collage-tile-3" data-wiki-query="Swiss Alps mountains lake" data-img-width="420" data-img-height="280">
+          <div class="photo-fallback"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. How it works -->
+    <section class="home-block container home-reveal">
+      <div class="section-header">
+        <h2 data-i18n="home.howTitle">How it works</h2>
+      </div>
+      <div class="how-steps">
+        <div class="how-step">
+          <span class="how-numeral">1</span>
+          <h3 data-i18n="home.step1Title">Tell us your trip</h3>
+          <p data-i18n="home.step1Desc">Share your destination, dates, budget, and travel interests.</p>
+        </div>
+        <div class="how-step">
+          <span class="how-numeral">2</span>
+          <h3 data-i18n="home.step2Title">Get your itinerary</h3>
+          <p data-i18n="home.step2Desc">Receive a day-by-day plan with budget, hotels, food, and map.</p>
+        </div>
+        <div class="how-step">
+          <span class="how-numeral">3</span>
+          <h3 data-i18n="home.step3Title">Save and share it</h3>
+          <p data-i18n="home.step3Desc">Keep it ready offline or send the complete plan to your email.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Popular destinations -->
+    <section class="home-block container home-reveal">
+      <div class="section-header">
+        <h2 data-i18n="home.popularTitle">Popular destinations</h2>
+        <p class="section-subtitle" data-i18n="home.popularSub">Pick a place to pre-fill the planner in one click.</p>
+      </div>
+      <div class="popular-grid" id="popular-destinations-grid">
+        <button type="button" class="glass-panel popular-dest-card" data-destination="Tokyo, Japan" data-wiki-query="Tokyo Japan skyline">
+          <div class="popular-photo" data-img-width="400" data-img-height="250">
+            <div class="photo-fallback"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+          </div>
+          <div class="popular-card-body">
+            <span class="popular-country" data-i18n="home.dest.tokyo.country">Japan</span>
+            <h3 data-i18n="home.dest.tokyo.name">Tokyo</h3>
+            <p data-i18n="home.dest.tokyo.tag">Neon streets, shrines, and late-night ramen.</p>
+          </div>
+        </button>
+
+        <button type="button" class="glass-panel popular-dest-card" data-destination="Paris, France" data-wiki-query="Paris France Eiffel Tower">
+          <div class="popular-photo" data-img-width="400" data-img-height="250">
+            <div class="photo-fallback"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+          </div>
+          <div class="popular-card-body">
+            <span class="popular-country" data-i18n="home.dest.paris.country">France</span>
+            <h3 data-i18n="home.dest.paris.name">Paris</h3>
+            <p data-i18n="home.dest.paris.tag">Art museums, riverside cafés, and timeless walks.</p>
+          </div>
+        </button>
+
+        <button type="button" class="glass-panel popular-dest-card" data-destination="Bali, Indonesia" data-wiki-query="Bali Indonesia rice terraces">
+          <div class="popular-photo" data-img-width="400" data-img-height="250">
+            <div class="photo-fallback"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+          </div>
+          <div class="popular-card-body">
+            <span class="popular-country" data-i18n="home.dest.bali.country">Indonesia</span>
+            <h3 data-i18n="home.dest.bali.name">Bali</h3>
+            <p data-i18n="home.dest.bali.tag">Lush rice terraces, temples, and calm beaches.</p>
+          </div>
+        </button>
+
+        <button type="button" class="glass-panel popular-dest-card" data-destination="Goa, India" data-wiki-query="Goa India beach coast">
+          <div class="popular-photo" data-img-width="400" data-img-height="250">
+            <div class="photo-fallback"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+          </div>
+          <div class="popular-card-body">
+            <span class="popular-country" data-i18n="home.dest.goa.country">India</span>
+            <h3 data-i18n="home.dest.goa.name">Goa</h3>
+            <p data-i18n="home.dest.goa.tag">Sunlit shores, spice markets, and coastal charm.</p>
+          </div>
+        </button>
+
+        <button type="button" class="glass-panel popular-dest-card" data-destination="Jaipur, India" data-wiki-query="Jaipur India Hawa Mahal">
+          <div class="popular-photo" data-img-width="400" data-img-height="250">
+            <div class="photo-fallback"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+          </div>
+          <div class="popular-card-body">
+            <span class="popular-country" data-i18n="home.dest.jaipur.country">India</span>
+            <h3 data-i18n="home.dest.jaipur.name">Jaipur</h3>
+            <p data-i18n="home.dest.jaipur.tag">Pink sandstone forts, bazaars, and royal heritage.</p>
+          </div>
+        </button>
+
+        <button type="button" class="glass-panel popular-dest-card" data-destination="Dubai, UAE" data-wiki-query="Dubai UAE skyline">
+          <div class="popular-photo" data-img-width="400" data-img-height="250">
+            <div class="photo-fallback"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+          </div>
+          <div class="popular-card-body">
+            <span class="popular-country" data-i18n="home.dest.dubai.country">UAE</span>
+            <h3 data-i18n="home.dest.dubai.name">Dubai</h3>
+            <p data-i18n="home.dest.dubai.tag">Desert dunes, skyline views, and vibrant souks.</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. Closing Call to Action -->
+    <section class="home-cta-band home-reveal">
+      <div class="container home-cta-inner">
+        <h2 data-i18n="home.ctaTitle">Your next trip starts here</h2>
+        <a href="#/planner" class="premium-btn" data-i18n="home.ctaBtn">Start Planning</a>
+      </div>
+    </section>
+  </div>
+
+  <!-- --- PLANNER VIEW (#/planner) --- -->
+  <div class="route-view" data-route="/planner">
   <main class="planner-section container" id="planner">
     <div class="glass-panel planner-card fade-in">
       <form id="planner-form">
@@ -62,17 +264,17 @@
 
           <!-- Destination -->
           <div class="form-group form-group-full">
-            <label for="destination-input"><i data-lucide="map-pin"></i> Destination</label>
+            <label for="destination-input"><i data-lucide="map-pin"></i> <span data-i18n="form.destination">Destination</span></label>
             <div class="input-wrapper">
               <i data-lucide="search" class="input-icon"></i>
               <input type="text" id="destination-input" class="form-input"
-                placeholder="Tokyo, Japan or Paris, France..." required>
+                placeholder="Tokyo, Japan or Paris, France..." data-i18n-placeholder="form.destinationPlaceholder" required>
             </div>
           </div>
 
           <!-- Dates -->
           <div class="form-group">
-            <label for="start-date-input"><i data-lucide="calendar"></i> Start Date</label>
+            <label for="start-date-input"><i data-lucide="calendar"></i> <span data-i18n="form.startDate">Start Date</span></label>
             <div class="input-wrapper">
               <i data-lucide="calendar-days"></i>
               <input type="date" id="start-date-input" class="form-input" required>
@@ -80,7 +282,7 @@
           </div>
 
           <div class="form-group">
-            <label for="end-date-input"><i data-lucide="calendar"></i> End Date</label>
+            <label for="end-date-input"><i data-lucide="calendar"></i> <span data-i18n="form.endDate">End Date</span></label>
             <div class="input-wrapper">
               <i data-lucide="calendar-check"></i>
               <input type="date" id="end-date-input" class="form-input" required>
@@ -89,7 +291,7 @@
 
           <!-- Budget -->
           <div class="form-group">
-            <label for="budget-input"><i data-lucide="indian-rupee"></i> Budget</label>
+            <label for="budget-input"><i data-lucide="indian-rupee"></i> <span data-i18n="form.budget">Budget</span></label>
             <div class="input-wrapper">
               <span class="input-prefix">₹</span>
               <input type="number" id="budget-input" class="form-input" style="padding-left: 32px;" placeholder="50,000"
@@ -99,16 +301,16 @@
 
           <!-- Travelers Select/Input Combo -->
           <div class="form-group">
-            <label for="travelers-preset"><i data-lucide="users"></i> Travelers</label>
+            <label for="travelers-preset"><i data-lucide="users"></i> <span data-i18n="form.travelers">Travelers</span></label>
             <div class="travelers-combo">
               <div class="input-wrapper" style="width: 60%;">
                 <i data-lucide="users-round" style="z-index: 2;"></i>
                 <select id="travelers-preset" class="form-input" required>
-                  <option value="1">Solo</option>
-                  <option value="2">2 People</option>
-                  <option value="4">Family (4)</option>
-                  <option value="6">Group (6+)</option>
-                  <option value="custom">Custom...</option>
+                  <option value="1" data-i18n="form.travelersSolo">Solo</option>
+                  <option value="2" data-i18n="form.travelersTwo">2 People</option>
+                  <option value="4" data-i18n="form.travelersFamily">Family (4)</option>
+                  <option value="6" data-i18n="form.travelersGroup">Group (6+)</option>
+                  <option value="custom" data-i18n="form.travelersCustom">Custom...</option>
                 </select>
               </div>
               <input type="number" id="travelers-count" class="form-input" min="1" max="100" value="1" required>
@@ -117,38 +319,38 @@
 
           <!-- Travel Style Chips -->
           <div class="form-group form-group-full">
-            <label><i data-lucide="compass"></i> Travel Style (Select multiple)</label>
+            <label><i data-lucide="compass"></i> <span data-i18n="form.travelStyle">Travel Style (Select multiple)</span></label>
             <div class="style-chips" id="style-chips-container">
               <button type="button" class="chip-btn" data-value="Adventure"><i data-lucide="footprints"></i>
-                Adventure</button>
-              <button type="button" class="chip-btn" data-value="Nature"><i data-lucide="trees"></i> Nature</button>
+                <span data-i18n="style.Adventure">Adventure</span></button>
+              <button type="button" class="chip-btn" data-value="Nature"><i data-lucide="trees"></i> <span data-i18n="style.Nature">Nature</span></button>
               <button type="button" class="chip-btn" data-value="Food"><i data-lucide="utensils-crosscuts"></i>
-                Food</button>
+                <span data-i18n="style.Food">Food</span></button>
               <button type="button" class="chip-btn" data-value="Shopping"><i data-lucide="shopping-bag"></i>
-                Shopping</button>
-              <button type="button" class="chip-btn" data-value="Luxury"><i data-lucide="sparkles"></i> Luxury</button>
+                <span data-i18n="style.Shopping">Shopping</span></button>
+              <button type="button" class="chip-btn" data-value="Luxury"><i data-lucide="sparkles"></i> <span data-i18n="style.Luxury">Luxury</span></button>
               <button type="button" class="chip-btn" data-value="Culture"><i data-lucide="landmark"></i>
-                Culture</button>
+                <span data-i18n="style.Culture">Culture</span></button>
               <button type="button" class="chip-btn" data-value="Nightlife"><i data-lucide="glass-water"></i>
-                Nightlife</button>
+                <span data-i18n="style.Nightlife">Nightlife</span></button>
               <button type="button" class="chip-btn" data-value="Relaxation"><i data-lucide="palmtree"></i>
-                Relaxation</button>
+                <span data-i18n="style.Relaxation">Relaxation</span></button>
             </div>
           </div>
 
           <!-- Additional Preferences -->
           <div class="form-group form-group-full">
-            <label for="preferences-input"><i data-lucide="sliders"></i> Additional Preferences</label>
+            <label for="preferences-input"><i data-lucide="sliders"></i> <span data-i18n="form.preferences">Additional Preferences</span></label>
             <textarea id="preferences-input" class="form-input"
-              placeholder="I love hidden gems, local food, photography spots and would like a relaxed itinerary..."></textarea>
+              placeholder="I love hidden gems, local food, photography spots and would like a relaxed itinerary..." data-i18n-placeholder="form.preferencesPlaceholder"></textarea>
           </div>
 
         </div>
 
         <!-- Submit Button -->
         <div class="submit-btn-container">
-          <button type="submit" class="premium-btn generate-btn" id="generate-btn">
-            ✨ Generate My Trip
+          <button type="submit" class="premium-btn generate-btn" id="generate-btn" data-i18n="form.generateBtn">
+            Generate my trip
           </button>
         </div>
       </form>
@@ -157,8 +359,8 @@
     <!-- --- LOADING ANIMATION OVERLAY --- -->
     <div class="glass-panel loader-overlay" id="planner-loader">
       <div class="pulse-spinner"></div>
-      <div class="loader-messages" id="loader-msg">Finding the best attractions...</div>
-      <div class="loader-sub">Crafting your detailed travel map & budget guide</div>
+      <div class="loader-messages" id="loader-msg" data-i18n="loader.finding">Finding the best attractions...</div>
+      <div class="loader-sub" data-i18n="loader.crafting">Crafting your detailed travel map & budget guide</div>
     </div>
   </main>
 
@@ -168,7 +370,25 @@
       <span class="badge badge-primary" id="results-badge"></span>
       <h2 id="results-title"></h2>
       <p id="results-subtitle"></p>
-      <p id="results-overview" class="results-overview" style="margin-top: 16px; font-size: 1.05rem; line-height: 1.6; max-width: 800px; margin-left: auto; margin-right: auto; color: var(--text-secondary); text-align: center; font-style: italic; display: none;"></p>
+      <p id="results-overview" class="results-overview"></p>
+      <div class="results-actions">
+        <button type="button" class="premium-btn-secondary save-itinerary-btn" id="save-itinerary-btn">
+          <i data-lucide="bookmark"></i>
+          <span data-i18n="results.saveBtn">Save Itinerary Offline</span>
+        </button>
+        <form id="email-itinerary-form" class="email-itinerary-form">
+          <input type="email" id="email-itinerary-input" class="form-input email-itinerary-input" placeholder="Enter your email to receive itinerary..." data-i18n-placeholder="email.placeholder" required>
+          <button type="submit" class="premium-btn-secondary email-send-btn" id="send-email-btn">
+            <i data-lucide="mail"></i>
+            <span data-i18n="email.sendBtn">Send Itinerary</span>
+          </button>
+        </form>
+      </div>
+      <div id="email-status" class="email-status" aria-live="polite" style="display: none;"></div>
+      <div id="cached-notice-banner" class="cached-banner" style="display: none;">
+        <i data-lucide="database"></i>
+        <span id="cached-notice-text" data-i18n="results.cachedNotice">Viewing saved offline itinerary. Live weather updates, hotel availability, and AI chat require an internet connection.</span>
+      </div>
     </div>
 
     <div class="results-grid">
@@ -184,19 +404,19 @@
 
         <!-- Budget Breakdown -->
         <div class="glass-panel side-panel" id="budget-breakdown-card">
-          <h3><i data-lucide="pie-chart"></i> Budget Breakdown</h3>
+          <h3><i data-lucide="pie-chart"></i> <span data-i18n="results.budgetTitle">Budget Breakdown</span></h3>
           <div class="budget-list" id="budget-list-container">
             <!-- Categories populated dynamically -->
           </div>
           <div class="budget-total">
-            <span>Total Estimated Cost</span>
+            <span data-i18n="results.budgetTotal">Total Estimated Cost</span>
             <span class="budget-total-val" id="budget-total-cost"></span>
           </div>
         </div>
 
         <!-- Weather Forecast -->
         <div class="glass-panel side-panel" id="weather-card">
-          <h3><i data-lucide="cloud-sun"></i> Weather Forecast</h3>
+          <h3><i data-lucide="cloud-sun"></i> <span data-i18n="results.weatherTitle">Weather Forecast</span></h3>
           <div class="weather-list" id="weather-list-container">
             <!-- Weather cards populated dynamically -->
           </div>
@@ -204,7 +424,7 @@
 
         <!-- Packing Checklist -->
         <div class="glass-panel side-panel" id="packing-card">
-          <h3><i data-lucide="backpack"></i> Packing Checklist</h3>
+          <h3><i data-lucide="backpack"></i> <span data-i18n="results.packingTitle">Packing Checklist</span></h3>
           <div class="packing-list" id="packing-list-container">
             <!-- Checkbox items populated dynamically -->
           </div>
@@ -213,9 +433,22 @@
       </div>
     </div>
 
+    <!-- Interactive Trip Map (Full Width Panel) -->
+    <div class="glass-panel side-panel full-width-panel" id="map-card">
+      <div class="map-panel-header">
+        <h3><i data-lucide="map-pinned"></i> <span data-i18n="results.mapTitle">Interactive Trip Map</span></h3>
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-dot legend-attraction"></span> <span data-i18n="results.mapAttractions">Attractions</span></span>
+          <span class="legend-item"><span class="legend-dot legend-hotel"></span> <span data-i18n="results.mapHotels">Hotels</span></span>
+        </div>
+      </div>
+      <div id="trip-map" class="trip-map" aria-label="Interactive Trip Map"></div>
+      <p id="trip-map-status" class="card-desc" style="margin-top: 10px; display: none;"></p>
+    </div>
+
     <!-- Recommended Attractions (Full Width Grid) -->
     <div class="glass-panel side-panel full-width-panel" id="attractions-card">
-      <h3><i data-lucide="map"></i> Recommended Attractions</h3>
+      <h3><i data-lucide="map"></i> <span data-i18n="results.attractionsTitle">Recommended Attractions</span></h3>
       <div class="grid-cards" id="attractions-grid">
         <!-- Attraction cards populated dynamically -->
       </div>
@@ -223,9 +456,17 @@
 
     <!-- Hotel Recommendations (Full Width Grid) -->
     <div class="glass-panel side-panel full-width-panel" id="hotels-card">
-      <h3><i data-lucide="hotel"></i> Recommended Stays</h3>
+      <h3><i data-lucide="hotel"></i> <span data-i18n="results.hotelsTitle">Recommended Stays</span></h3>
       <div class="grid-cards" id="hotels-grid">
         <!-- Hotel cards populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Restaurant Recommendations (Full Width Grid - Google Places) -->
+    <div class="glass-panel side-panel full-width-panel" id="restaurants-card">
+      <h3><i data-lucide="utensils"></i> <span data-i18n="results.restaurantsTitle">Recommended Restaurants</span></h3>
+      <div class="grid-cards" id="restaurants-grid">
+        <!-- Restaurant cards populated dynamically -->
       </div>
     </div>
 
@@ -233,7 +474,7 @@
     <div class="guide-panels-grid">
       <!-- Local Foods to Try -->
       <div class="glass-panel side-panel" id="foods-card">
-        <h3><i data-lucide="soup"></i> Local Foods to Try</h3>
+        <h3><i data-lucide="soup"></i> <span data-i18n="results.foodsTitle">Local Foods to Try</span></h3>
         <div class="foods-grid" id="foods-grid-container">
           <!-- Food grid populated dynamically -->
         </div>
@@ -242,14 +483,14 @@
       <!-- Transport and Safety -->
       <div class="right-column">
         <div class="glass-panel side-panel" id="transport-card">
-          <h3><i data-lucide="bus"></i> Transportation Guide</h3>
+          <h3><i data-lucide="bus"></i> <span data-i18n="results.transportTitle">Transportation Guide</span></h3>
           <div class="transport-list" id="transport-list-container">
             <!-- Transport options populated dynamically -->
           </div>
         </div>
 
         <div class="glass-panel side-panel" id="safety-card">
-          <h3><i data-lucide="shield-check"></i> Safety & Useful Tips</h3>
+          <h3><i data-lucide="shield-check"></i> <span data-i18n="results.safetyTitle">Safety & Useful Tips</span></h3>
           <div class="safety-tips-list" id="safety-list-container">
             <!-- Safety items populated dynamically -->
           </div>
@@ -258,167 +499,75 @@
     </div>
 
   </section>
+  </div>
 
-  <!-- --- FEATURES SECTION --- -->
-  <section class="features-section container reveal" id="features">
+  <!-- --- SAVED TRIPS VIEW (#/saved) --- -->
+  <div class="route-view" data-route="/saved">
+  <section class="saved-trips-section container" id="saved-trips">
     <div class="section-header">
-      <span class="badge badge-primary">Explore Features</span>
-      <h2>Powerful Features</h2>
-      <p class="section-subtitle">Everything you need to plan your trip smarter, faster, and within budget.</p>
+      <span class="badge badge-primary" data-i18n="saved.badge">Offline Ready</span>
+      <h2 data-i18n="saved.title">Saved Trips</h2>
+      <p class="section-subtitle" data-i18n="saved.subtitle">Access, edit, and revisit your saved itineraries anytime—even without an internet connection.</p>
     </div>
-
-    <div class="features-grid">
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="bot" class="feature-icon"></i>
-        </div>
-        <h3>AI Chatbot</h3>
-        <p>Get instant travel assistance and answers to your travel questions.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="route" class="feature-icon"></i>
-        </div>
-        <h3>Smart Itinerary</h3>
-        <p>Generate personalized day-by-day travel plans.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="wallet" class="feature-icon"></i>
-        </div>
-        <h3>Budget Planner</h3>
-        <p>Plan trips according to your budget with smart cost estimation.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="hotel" class="feature-icon"></i>
-        </div>
-        <h3>Hotel Suggestions</h3>
-        <p>Discover hotels that match your destination and budget.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="cloud-sun" class="feature-icon"></i>
-        </div>
-        <h3>Weather Updates</h3>
-        <p>Receive real-time weather forecasts for your destination.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="compass" class="feature-icon"></i>
-        </div>
-        <h3>Nearby Attractions</h3>
-        <p>Explore popular tourist attractions around you.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="utensils" class="feature-icon"></i>
-        </div>
-        <h3>Restaurant Recommendations</h3>
-        <p>Find highly-rated restaurants and local cuisines.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="map" class="feature-icon"></i>
-        </div>
-        <h3>Maps Integration</h3>
-        <p>Navigate easily with integrated maps and directions.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="mail" class="feature-icon"></i>
-        </div>
-        <h3>Automated Email</h3>
-        <p>Receive your complete itinerary directly in your email.</p>
-      </div>
-
-      <div class="glass-panel feature-card">
-        <div class="feature-icon-wrapper">
-          <i data-lucide="lightbulb" class="feature-icon"></i>
-        </div>
-        <h3>Personalized Travel Tips</h3>
-        <p>AI-generated recommendations based on your preferences.</p>
-      </div>
+    <div class="grid-cards" id="saved-trips-grid">
+      <!-- Saved trip cards populated dynamically from IndexedDB -->
     </div>
   </section>
+  </div>
 
-  <!-- --- FUTURE SCOPE SECTION --- -->
-  <section class="future-scope-section container reveal" id="future-scope">
+  <!-- --- DISCOVER VIEW (#/discover) --- -->
+  <div class="route-view" data-route="/discover">
+  <section class="discover-section container" id="discover">
     <div class="section-header">
-      <span class="badge badge-primary">Roadmap</span>
-      <h2>Future Scope</h2>
-      <p class="section-subtitle">Upcoming enhancements planned for future versions.</p>
+      <span class="badge badge-primary" data-i18n="discover.badge">Visual Discovery</span>
+      <h2 data-i18n="discover.title">AI Destination Recommendations</h2>
+      <p class="section-subtitle" data-i18n="discover.subtitle">Describe your dream vibe and let AI match you with real destinations and photography.</p>
     </div>
 
-    <div class="future-scope-grid">
-      <div class="glass-panel future-card">
-        <div class="future-icon-wrapper">
-          <i data-lucide="mic" class="future-icon"></i>
+    <div class="glass-panel discover-card">
+      <form id="discover-form">
+        <div class="form-group">
+          <label for="discover-input"><i data-lucide="sparkles"></i> <span data-i18n="discover.inputLabel">Describe the kind of destination you want</span></label>
+          <div class="input-wrapper">
+            <i data-lucide="search" class="input-icon"></i>
+            <input type="text" id="discover-input" class="form-input" placeholder="e.g., Peaceful coastal town with great sunsets and historic streets..." data-i18n-placeholder="discover.inputPlaceholder">
+          </div>
         </div>
-        <h4>Voice Assistant</h4>
-      </div>
 
-      <div class="glass-panel future-card">
-        <div class="future-icon-wrapper">
-          <i data-lucide="languages" class="future-icon"></i>
+        <div class="form-group" style="margin-top: 16px;">
+          <label><i data-lucide="compass"></i> <span data-i18n="discover.prefsLabel">Preferences</span></label>
+          <div class="style-chips" id="discover-chips-container">
+            <button type="button" class="chip-btn" data-value="Beaches"><i data-lucide="waves"></i> <span data-i18n="discover.prefBeaches">Beaches</span></button>
+            <button type="button" class="chip-btn" data-value="Mountains"><i data-lucide="mountain"></i> <span data-i18n="discover.prefMountains">Mountains</span></button>
+            <button type="button" class="chip-btn" data-value="Historical Places"><i data-lucide="landmark"></i> <span data-i18n="discover.prefHistorical">Historical</span></button>
+            <button type="button" class="chip-btn" data-value="Adventure"><i data-lucide="footprints"></i> <span data-i18n="discover.prefAdventure">Adventure</span></button>
+            <button type="button" class="chip-btn" data-value="Nature"><i data-lucide="trees"></i> <span data-i18n="discover.prefNature">Nature</span></button>
+            <button type="button" class="chip-btn" data-value="City Experiences"><i data-lucide="building-2"></i> <span data-i18n="discover.prefCity">City Experiences</span></button>
+          </div>
         </div>
-        <h4>Multiple Language Support</h4>
-      </div>
 
-      <div class="glass-panel future-card">
-        <div class="future-icon-wrapper">
-          <i data-lucide="plane" class="future-icon"></i>
+        <div class="submit-btn-container" style="margin-top: 20px;">
+          <button type="submit" class="premium-btn" id="discover-btn">
+            <i data-lucide="image"></i> <span data-i18n="discover.submitBtn">Find Destinations</span>
+          </button>
         </div>
-        <h4>Flight Booking</h4>
-      </div>
+      </form>
+    </div>
 
-      <div class="glass-panel future-card">
-        <div class="future-icon-wrapper">
-          <i data-lucide="bookmark" class="future-icon"></i>
-        </div>
-        <h4>Hotel Booking</h4>
-      </div>
+    <div id="discover-status" class="discover-status" style="display: none;"></div>
 
-      <div class="glass-panel future-card">
-        <div class="future-icon-wrapper">
-          <i data-lucide="credit-card" class="future-icon"></i>
-        </div>
-        <h4>Payment Gateway</h4>
-      </div>
-
-      <div class="glass-panel future-card">
-        <div class="future-icon-wrapper">
-          <i data-lucide="wifi-off" class="future-icon"></i>
-        </div>
-        <h4>Offline Itinerary</h4>
-      </div>
-
-      <div class="glass-panel future-card">
-        <div class="future-icon-wrapper">
-          <i data-lucide="smartphone" class="future-icon"></i>
-        </div>
-        <h4>Mobile Application</h4>
-      </div>
-
-      <div class="glass-panel future-card">
-        <div class="future-icon-wrapper">
-          <i data-lucide="image" class="future-icon"></i>
-        </div>
-        <h4>AI Image Recommendations</h4>
-      </div>
+    <div class="grid-cards discover-results-grid" id="discover-results-grid">
+      <!-- Recommended destination cards populated dynamically -->
     </div>
   </section>
+  </div>
 
-  <!-- --- OPTIONAL AI CHAT ASSISTANT --- -->
-  <section class="chat-section container" id="chat">
+  <!-- --- FLOATING AI CHAT ASSISTANT --- -->
+  <button type="button" class="chat-fab" id="chat-fab" aria-label="Open AI Chat" aria-expanded="false">
+    <i data-lucide="message-circle"></i>
+  </button>
+
+  <section class="chat-floating-panel" id="chat" role="dialog" aria-modal="true" aria-label="TravelMind AI Assistant" aria-hidden="true">
     <div class="glass-panel chat-card">
 
       <!-- Chat Header -->
@@ -426,20 +575,25 @@
         <div class="chat-header-title">
           <i data-lucide="sparkles" class="gradient-text"></i>
           <div class="chat-title-text">
-            <h3>Need to modify your itinerary?</h3>
-            <p><span class="status-dot"></span> TravelMind AI Assistant Online</p>
+            <h3 data-i18n="chat.title">Need to modify your itinerary?</h3>
+            <p><span class="status-dot"></span> <span data-i18n="chat.status">TravelMind AI Assistant Online</span></p>
           </div>
         </div>
-        <button class="theme-toggle" id="clear-chat-btn" title="Reset Chat" aria-label="Reset Chat">
-          <i data-lucide="rotate-ccw"></i>
-        </button>
+        <div class="chat-header-actions">
+          <button class="theme-toggle" id="clear-chat-btn" title="Reset Chat" aria-label="Reset Chat">
+            <i data-lucide="rotate-ccw"></i>
+          </button>
+          <button type="button" class="theme-toggle" id="chat-close-btn" title="Close Chat" aria-label="Close Chat">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
       </div>
 
       <!-- Chat Messages Container -->
       <div class="chat-body" id="chat-messages-container">
         <div class="chat-msg chat-msg-bot">
           <div class="chat-avatar"><i data-lucide="bot"></i></div>
-          <div class="chat-msg-bubble">
+          <div class="chat-msg-bubble" data-i18n="chat.greeting">
             Hello! I can help you adjust your itinerary. Try asking me to reduce budgets, find restaurants, or swap
             activities!
           </div>
@@ -448,22 +602,20 @@
 
       <!-- Suggestions chips -->
       <div class="chat-suggestions-container">
-        <div class="chat-suggestions-title">Suggestions</div>
+        <div class="chat-suggestions-title" data-i18n="chat.suggestionsTitle">Suggestions</div>
         <div class="chat-suggestions" id="chat-suggestions-container">
-          <button class="suggestion-chip" data-query="Replace museums with beaches">🏖️ Replace museums with
-            beaches</button>
-          <button class="suggestion-chip" data-query="Find vegetarian restaurants">🥗 Find vegetarian
-            restaurants</button>
-          <button class="suggestion-chip" data-query="Reduce my budget">💰 Reduce my budget</button>
-          <button class="suggestion-chip" data-query="Add shopping destinations">🛍️ Add shopping destinations</button>
+          <button class="suggestion-chip" data-query="Replace museums with beaches" data-i18n="chat.chip1">Replace museums with beaches</button>
+          <button class="suggestion-chip" data-query="Find vegetarian restaurants" data-i18n="chat.chip2">Find vegetarian restaurants</button>
+          <button class="suggestion-chip" data-query="Reduce my budget" data-i18n="chat.chip3">Reduce my budget</button>
+          <button class="suggestion-chip" data-query="Add shopping destinations" data-i18n="chat.chip4">Add shopping destinations</button>
         </div>
       </div>
 
       <!-- Input Form -->
       <div class="chat-footer">
         <form id="chat-input-form" onsubmit="return false;" class="chat-input-wrapper">
-          <input type="text" id="chat-input-field" class="chat-input" placeholder="Ask TravelMind AI..." required>
-          <button type="submit" class="premium-btn chat-send-btn" id="chat-send-btn">
+          <input type="text" id="chat-input-field" class="chat-input" placeholder="Ask TravelMind AI..." data-i18n-placeholder="chat.placeholder" required>
+          <button type="submit" class="premium-btn chat-send-btn" id="chat-send-btn" aria-label="Send message">
             <i data-lucide="send"></i>
           </button>
         </form>
@@ -475,18 +627,19 @@
   <!-- --- FOOTER --- -->
   <footer class="footer">
     <div class="container footer-content">
-      <div class="footer-info">
-        <h4>✈️ TravelMind AI</h4>
-        <p>Built as an AI-powered travel planner project.</p>
-      </div>
-      <div class="footer-links">
-        <a href="#home">Home</a>
-        <a href="#planner">Planner</a>
-        <a href="#features">Features</a>
-      </div>
-      <div class="footer-copyright">
-        <p>Copyright &copy; 2026 TravelMind AI.</p>
-      </div>
+      <a href="#/" class="footer-logo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+        </svg>
+        <span>TravelMind AI</span>
+      </a>
+      <p class="footer-tagline" data-i18n="footer.desc">Built as an AI-powered travel planner project.</p>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="#/" data-i18n="nav.home">Home</a>
+        <a href="#/planner" data-i18n="nav.planner">Planner</a>
+        <a href="#/saved" data-i18n="nav.saved">Saved Trips</a>
+        <a href="#/discover" data-i18n="nav.discover">Discover</a>
+      </nav>
     </div>
   </footer>
 
@@ -496,8 +649,9 @@
     <i data-lucide="arrow-up"></i>
   </button>
 
-  <!-- Lucide Icons and Core Logic -->
+  <!-- Lucide Icons, Leaflet Maps, and Core Logic -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script type="module" src="app.js"></script>
 </body>
 

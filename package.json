@@ -1,10 +1,13 @@
 {
   "name": "travel-planner-ai",
   "version": "1.0.0",
+  "type": "module",
   "description": "TravelMind AI - Premium AI Travel Planner website",
   "scripts": {
     "dev": "vite",
-    "start": "vite"
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "devDependencies": {
     "vite": "^5.3.1"
